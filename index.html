@@ -79,7 +79,7 @@ i.m, .mi { font-family: var(--f-math); font-style: italic; }
 .tb-rule { font-family: var(--f-math); font-size: 15px; font-weight: 400; overflow-wrap: anywhere; }
 .tb-beh { font-size: 12.5px; font-weight: 450; color: var(--ink-2); display: flex; gap: 6px 8px; align-items: center; flex-wrap: wrap; }
 .seg.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--rule); }
-.seg.grid .seg-b { border: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; }
+.seg.grid .seg-b { border: 0; font-size: 11.5px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 900px) { .tb { grid-template-columns: minmax(0, 1fr); } .tb-name { border-right: 0; border-bottom: 1.5px solid var(--ink); } }
 @media (max-width: 520px) { .tb-grid { grid-template-columns: minmax(0, 1fr); } .tb-c { border-right: 0 !important; border-bottom: 1px solid var(--rule-2) !important; } .tb-c:last-child { border-bottom: 0 !important; }
   .seg.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -236,7 +236,7 @@ h3.h { margin: 0 0 8px; font-size: 11px; font-weight: 650; letter-spacing: .1em;
 .cread b { font-family: var(--f-math); font-weight: 600; color: var(--ink); }
 .mt { font-family: var(--f-math); fill: var(--ink-2); font-size: 12px; }
 .mt.tick { font-size: 11px; fill: var(--ink-3); }
-.mt.lab { font-family: var(--f-ui); font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; fill: var(--ink-3); }
+.mt.lab { font-family: var(--f-math); font-style: italic; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; fill: var(--ink-2); }
 .gl { stroke: var(--grid-line); stroke-width: 1; }
 .axis { stroke: var(--ink-3); stroke-width: 1; }
 .hover-l { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -1329,7 +1329,7 @@ model({
       for (let i = 0; i < N; i++) for (let k = 1; k < K; k++) {
         const a = (w.tk - k + 1 + K) % K, b = (w.tk - k + K) % K, oa = (i * K + a) * 3, ob = (i * K + b) * 3, t = w.trail;
         if (Math.abs(t[oa] - t[ob]) > h || Math.abs(t[oa + 1] - t[ob + 1]) > h || Math.abs(t[oa + 2] - t[ob + 2]) > h) continue;
-        const c1 = mixC(TC.dark ? [0.75, 0.85, 1] : [0.2, 0.3, 0.45], bg, k / K), c2 = mixC(TC.dark ? [0.75, 0.85, 1] : [0.2, 0.3, 0.45], bg, (k + 1) / K);
+        const c1 = mixC(TC.dark ? [0.77, 0.8, 0.847] : [0.2, 0.3, 0.45], bg, k / K), c2 = mixC(TC.dark ? [0.77, 0.8, 0.847] : [0.2, 0.3, 0.45], bg, (k + 1) / K);
         D.seg('trail', t[oa] - h, t[oa + 1] + y0, t[oa + 2] - h, t[ob] - h, t[ob + 1] + y0, t[ob + 2] - h, c1, c2);
       }
     }
@@ -1515,7 +1515,7 @@ model({
     init: 'Households placed at random; groups assigned by the chosen shares.', input: 'None.', submodels: 'Relocation rule as chosen in the setup sheet.',
   }),
   extents: (p, w) => [w.N / 2, 1.6, w.N / 2],
-  scene(p, S, w) { S.slab(w.N, w.N, 0, 0.12, TC.dark ? '#1d3a62' : '#d5dfcf'); },
+  scene(p, S, w) { S.slab(w.N, w.N, 0, 0.12, TC.dark ? '#2c3646' : '#d5dfcf'); },
   draw(w, p, D, sel) {
     const N = w.N, h = N / 2;
     for (let a = 0; a < w.A; a++) {
@@ -2239,7 +2239,7 @@ model({
   ch(p, v) { return Math.log1p(v) * 0.55 * p.phs; },
   draw(w, p, D) {
     const N = w.N, M = w.M, ch = w.chem, top = Math.log1p(60);
-    const ground = TC.dark ? [0.2, 0.3, 0.45] : [0.79, 0.84, 0.76];
+    const ground = TC.dark ? [0.21, 0.255, 0.32] : [0.79, 0.84, 0.76];
     D.surface(N, (i, j) => this.ch(p, ch[i + j * N]), (i, j) => { const t = Math.log1p(ch[i + j * N]) / top; return t < 0.004 ? ground : mixC(ground, CM.chem(0.25 + 0.75 * Math.min(1, t)), Math.min(1, t * 4)); });
     for (let c = 0; c < N * N; c++) if (w.food[c]) { const i = c % N, j = (c / N) | 0, ht = 0.35 * w.food[c]; D.put('tile', i - M, ht / 2 + this.ch(p, ch[c]), j - M, 0.95, ht, 0.95, ANT_RGB[w.src[c] - 1], 1e6 + c); }
     for (let k = 0; k < w.ants.length; k++) {
@@ -2646,7 +2646,7 @@ model({
     const N = w.N, pos = w.pos, ey = this.extents(p, w)[1];
     for (let i = 0; i < N; i++) { const s = p.size ? 0.7 + 0.28 * Math.sqrt(w.deg[i]) : 1.1; D.put(w.z[i] ? 'box' : 'ball', pos[i * 3], pos[i * 3 + 1] + ey, pos[i * 3 + 2], s, s, s, this.col(w, p, i), i); }
     if (p.edges) {
-      const grey = TC.dark ? [0.5, 0.58, 0.7] : [0.55, 0.6, 0.58];
+      const grey = TC.dark ? [0.6, 0.647, 0.71] : [0.55, 0.6, 0.58];
       for (let e = 0; e < w.eu.length; e++) { const a = w.eu[e], b = w.ev[e], same = p.dyn === 'bc' ? Math.abs(w.x[a] - w.x[b]) < p.eps : w.o[a] === w.o[b]; const c = same ? mixC(this.col(w, p, a), grey, 0.3) : grey; D.seg('edges', pos[a * 3], pos[a * 3 + 1] + ey, pos[a * 3 + 2], pos[b * 3], pos[b * 3 + 1] + ey, pos[b * 3 + 2], c); }
     }
     if (sel && (sel.kind === 'ball' || sel.kind === 'box') && sel.id < N) { const i = sel.id, yel = hexRGB('#f0b400'); for (let q = w.off[i]; q < w.off[i + 1]; q++) { const j = w.adj[q]; D.seg('sel', pos[i * 3], pos[i * 3 + 1] + ey, pos[i * 3 + 2], pos[j * 3], pos[j * 3 + 1] + ey, pos[j * 3 + 2], yel); } }
@@ -2782,7 +2782,7 @@ model({
   }),
   extents(p, w) { const R = trR(w.L) + 2; return [R, p.view === 'stack' ? (1 + p.depth * 0.45) / 2 + 0.3 : 1.2, R]; },
   scene(p, S, w) {
-    const R = trR(w.L); S.annulus(R - 0.9, R + 0.9, 0.01, TC.dark ? '#3c4f6b' : '#9aa3a0', 1);
+    const R = trR(w.L); S.annulus(R - 0.9, R + 0.9, 0.01, TC.dark ? '#4d5a6e' : '#9aa3a0', 1);
     if (p.works) { const a0 = (Math.floor(0.45 * w.L) / w.L) * TAU, a1 = (Math.floor(0.55 * w.L) / w.L) * TAU; S.annulus(R - 0.95, R + 0.95, 0.03, '#e8902a', 1, a0, a1); }
   },
   draw(w, p, D) {
@@ -2912,7 +2912,7 @@ model({
     init: `${2 * p.m} weeks of random attendance; random predictor weights.`, input: 'None.', submodels: 'Linear predictors as in the Rand & Wilensky version of El Farol.',
   }),
   extents: (p, w) => [w.Rh + 5, 2, w.Rh + 5],
-  scene(p, S, w) { S.disc(w.Rb, 0.02, '#c9a227', 0.55); S.ring(w.Rb, 0.04, '#9a7a16', 1); S.ring(w.Rh - 2, 0.03, TC.dark ? '#3a5f92' : '#9eae98', 0.7); },
+  scene(p, S, w) { S.disc(w.Rb, 0.02, '#c9a227', 0.55); S.ring(w.Rb, 0.04, '#9a7a16', 1); S.ring(w.Rh - 2, 0.03, TC.dark ? '#4d5a6e' : '#9eae98', 0.7); },
   draw(w, p, D) {
     const t = D.alpha, e = t * t * (3 - 2 * t);
     for (let a = 0; a < w.N; a++) {
