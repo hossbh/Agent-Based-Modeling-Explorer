@@ -175,6 +175,8 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 14px; background: va
 .xpl-h { display: block; }
 .xpl-m { font-family: var(--f-math); font-size: 1.07em; color: var(--ink); overflow-wrap: anywhere; }
 .xpl-m sub, .xpl-m sup { font-size: .74em; line-height: 0; }
+.xpl-s { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--ink-3); max-width: 110ch; overflow-wrap: anywhere; }
+.xpl-s a { color: var(--blue); }
 .xpl-t { margin-top: 8px; }
 .grp-b .xpl-t { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 .xpl-t summary { cursor: pointer; color: var(--blue); font-weight: 600; width: fit-content; }
@@ -3379,6 +3381,127 @@ const xplTopicCols = (id, head = 'The math') => (XPL_TOPICS[id] ? xplCols([head,
 // The background of a topic, folded away: name and blurb come from the page, the rest from XPL_TOPICS.
 const xplFold = (id, title, blurb, head) => (XPL_TOPICS[id] ? `<details class="xpl-t"><summary>${xplEsc(title)}</summary>${blurb ? `<p>${blurb}</p>` : ''}${xplTopicCols(id, head)}</details>` : '');
 const xplCase = (id) => (XPL_CASES[id] ? xplCols(['What it is', 'Why it happens', 'Keep in mind'], XPL_CASES[id]) : '');
+/* Sources: pages that were opened and read for a claim of each case, and values that were recomputed. */
+const REF_SRC = {
+  "boids": ["Wikipedia: Boids", "https://en.wikipedia.org/wiki/Boids"],
+  "vic": ["Wikipedia: Vicsek model", "https://en.wikipedia.org/wiki/Vicsek_model"],
+  "ball": ["Ballerini et al. 2008 on bird flocks (abstract)", "https://arxiv.org/abs/0709.1916"],
+  "greg": ["Grégoire and Chaté 2004 (abstract)", "https://arxiv.org/abs/cond-mat/0401208"],
+  "schel": ["Wikipedia: Schelling's model of segregation", "https://en.wikipedia.org/wiki/Schelling's_model_of_segregation"],
+  "comp": ["Wikipedia: Compartmental models (epidemiology)", "https://en.wikipedia.org/wiki/Compartmental_models_(epidemiology)"],
+  "r0": ["Wikipedia: Basic reproduction number", "https://en.wikipedia.org/wiki/Basic_reproduction_number"],
+  "herd": ["Wikipedia: Herd immunity", "https://en.wikipedia.org/wiki/Herd_immunity"],
+  "super": ["Wikipedia: Superspreading event", "https://en.wikipedia.org/wiki/Superspreading_event"],
+  "covid": ["Wikipedia: Transmission of COVID-19", "https://en.wikipedia.org/wiki/Transmission_of_COVID-19"],
+  "phylo": ["Wikipedia: Viral phylodynamics", "https://en.wikipedia.org/wiki/Viral_phylodynamics"],
+  "lv": ["Wikipedia: Lotka–Volterra equations", "https://en.wikipedia.org/wiki/Lotka%E2%80%93Volterra_equations"],
+  "sugar": ["Wikipedia: Sugarscape", "https://en.wikipedia.org/wiki/Sugarscape"],
+  "stig": ["Wikipedia: Stigmergy", "https://en.wikipedia.org/wiki/Stigmergy"],
+  "aco": ["Wikipedia: Ant colony optimization algorithms", "https://en.wikipedia.org/wiki/Ant_colony_optimization_algorithms"],
+  "nbm": ["Nowak, Bonhoeffer and May 1994, Spatial games and the maintenance of cooperation", "https://pmc.ncbi.nlm.nih.gov/articles/PMC43892"],
+  "hg": ["Huberman and Glance 1993, Evolutionary Games and Computer Simulations", "https://arxiv.org/pdf/chao-dyn/9307017"],
+  "st": ["Szabó and Tőke 1998 (abstract)", "https://arxiv.org/abs/cond-mat/9710096"],
+  "egt": ["Wikipedia: Evolutionary game theory", "https://en.wikipedia.org/wiki/Evolutionary_game_theory"],
+  "voter": ["Wikipedia: Voter model", "https://en.wikipedia.org/wiki/Voter_model"],
+  "zeal": ["Mobilia 2003, a single zealot (abstract)", "https://arxiv.org/abs/cond-mat/0304670"],
+  "fort": ["Fortunato 2004, threshold for consensus (abstract)", "https://arxiv.org/abs/cond-mat/0406054"],
+  "casc": ["Wikipedia: Global cascades model", "https://en.wikipedia.org/wiki/Global_cascades_model"],
+  "cc": ["Wikipedia: Complex contagion", "https://en.wikipedia.org/wiki/Complex_contagion"],
+  "ns": ["Wikipedia: Nagel–Schreckenberg model", "https://en.wikipedia.org/wiki/Nagel%E2%80%93Schreckenberg_model"],
+  "wave": ["Wikipedia: Traffic wave", "https://en.wikipedia.org/wiki/Traffic_wave"],
+  "meta": ["Barlovic et al. 1998, metastable states (abstract)", "https://arxiv.org/abs/cond-mat/9804170"],
+  "farol": ["Wikipedia: El Farol Bar problem", "https://en.wikipedia.org/wiki/El_Farol_Bar_problem"],
+};
+const CASE_REFS = {
+  "boids": [["boids", "Reynolds, 1987, three steering rules, use in films"], ["ball", "real birds follow six to seven neighbours, not a fixed distance"]],
+  "vicsek-low": [["vic", "alignment against noise, and dense bands"], ["greg", "the transition is abrupt in large systems"]],
+  "vicsek-high": [["vic", "more noise destroys the order"]],
+  "seg-30": [["schel", "a mild preference can produce strong segregation"]],
+  "epi": [["comp", "the four states, and a wave that ends with susceptible people left"]],
+  "epi-mixed": [["comp", "the equations assume random contacts"]],
+  "epi-vacc": [["herd", "the threshold, imperfect vaccines and clusters of unvaccinated people"]],
+  "epi-iso": [["covid", "people are infectious before symptoms begin"]],
+  "epi-sirs": [["comp", "loss of immunity brings the disease back"]],
+  "epi-one": [["r0", "above 1 an outbreak can grow, below 1 it dies out"]],
+  "epi-tree": [["super", "a small share of cases causes most infections"], ["phylo", "transmission is inferred from genetic sequences"]],
+  "wolf": [["lv", "predators and prey drive each other in cycles"]],
+  "wolf-nograss": [["lv", "steady cycles in the equations, extinction by chance with whole animals"]],
+  "sugar": [["sugar", "Epstein and Axtell, 1996, agents that move, harvest and consume"]],
+  "ants": [["stig", "communication through traces in the environment"], ["aco", "shorter paths collect more pheromone"]],
+  "ants-evap": [["aco", "why evaporation is useful"]],
+  "pd-chaos": [["nbm", "cooperators and defectors persist together in space"]],
+  "pd-async": [["hg", "with updates one after another defection takes over the grid"], ["nbm", "the opposite view: the main results also hold in continuous time"]],
+  "pd-mixed": [["egt", "the replicator equation, and clusters as protection for cooperators"]],
+  "pd-fermi": [["st", "cooperators die out as the temptation grows"]],
+  "net-voter": [["voter", "copying a neighbour, and consensus as an end state"]],
+  "net-zealot": [["zeal", "one zealot pulls a one- or two-dimensional group to its side"]],
+  "net-bc-wide": [["fort", "consensus above ε = 1/2 whatever the network"]],
+  "net-cascade": [["casc", "adoption above a threshold share of neighbours"]],
+  "net-hubs": [["casc", "hubs as triggers in sparse networks"], ["cc", "several contacts are needed to convince"]],
+  "traffic": [["ns", "the four rules, and jams from random braking"], ["wave", "jams without a cause that move backwards"]],
+  "traffic-det": [["ns", "the version without chance"], ["wave", "automated cars can damp the waves"]],
+  "traffic-s2s": [["meta", "slow starting, metastable states and hysteresis"]],
+  "farol": [["farol", "Arthur, 1994, the 60% limit, and no single rule that all can share"]],
+  "farol-memory": [["farol", "the link to minority games"]],
+};
+const CASE_CALC = {
+  "boids": "alignment rises from 0.04 to about 0.9 in 400 ticks",
+  "boids-2d": "alignment 0.96 after 400 ticks",
+  "boids-pred": "alignment 0.55 to 0.7 with the hunter, lower than without",
+  "boids-swarm": "alignment stays below 0.1",
+  "vicsek-low": "alignment 0.95 to 0.97",
+  "vicsek-high": "alignment about 0.05 to 0.15; chance alone gives 0.05",
+  "seg-30": "like neighbours rise from 50% to 74%",
+  "seg-50": "42% are unhappy at the start; like neighbours rise from 50% to 87%",
+  "seg-80": "like neighbours stay near 55%, and 86% remain unhappy",
+  "seg-3g": "34% like neighbours and 64% unhappy at the start, 81% like neighbours at the end",
+  "seg-minority": "16% unhappy at the start, still 9 to 10% after 200 ticks",
+  "seg-diverse": "like neighbours stay at 50%, and about 25% remain unhappy",
+  "epi": "83 to 86% are infected in the end",
+  "epi-mixed": "94 to 95% are infected; the equation gives 94%",
+  "epi-distance": "4%, 32% and 49% infected in three runs",
+  "epi-vacc": "9 to 28 people infected in three runs",
+  "epi-iso": "4 to 7% infected in three runs",
+  "epi-sirs": "after the first wave 48 to 89 infectious people at a time",
+  "epi-one": "the chance of dying out is 0.33 for R₀ = 3",
+  "wolf": "all three species survive 1 500 ticks in three runs",
+  "wolf-nograss": "in three runs the wolves die out before tick 400 and the sheep explode",
+  "wolf-hungry": "the wolves die out, and about 270 sheep remain",
+  "sugar": "mean vision rises from 3.5 to 3.9, mean metabolism falls from 2.5 to 1.7",
+  "sugar-ineq": "Gini 0.23 to 0.49; the median is 55 to 73% of the mean",
+  "sugar-inherit": "mean metabolism stays at 2.4, against 2.0 without inheritance; Gini 0.39",
+  "sugar-tax": "Gini 0.41, against 0.49 without the tax",
+  "ants": "all food is home after about 810 ticks",
+  "ants-noph": "about 1 110 ticks without scent",
+  "ants-evap": "at 0, 3, 10 and 20% evaporation the food is home after 1 190, 707, 809 and about 2 800 ticks",
+  "ants-army": "60 ants need over 2 700 ticks, 125 need 809, 300 need 645 and 500 need 576",
+  "pd-chaos": "0.31 cooperators from different starts; 12 ln 2 − 8 = 0.318",
+  "pd-kaleido": "all mirror and rotation symmetries hold exactly for 120 steps",
+  "pd-stack": "the edge of the invasion moves exactly one cell per step for the first 30 steps",
+  "pd-async": "no cooperators left after 45 to 71 ticks",
+  "pd-mixed": "no cooperators left after 5 rounds",
+  "pd-fermi": "39% cooperators at b = 1.01, none at b = 1.04",
+  "net-voter": "an opinion that starts with 30% wins in 27% of 2 000 runs",
+  "net-zealot": "everybody holds A after 120 ticks with 5% zealots, 124 with 2% and 587 with 1%",
+  "net-maj": "frozen after about 12 ticks with all three opinions left",
+  "net-bc": "2 to 5 camps in ten runs, 3.4 on average",
+  "net-bc-wide": "one opinion in every run",
+  "net-cascade": "8 of 10 runs reach nearly everybody, 2 stop at once",
+  "net-hubs": "starting with hubs convinced everybody in 10 of 10 runs, with random people in 3 of 10",
+  "traffic-free": "flow 0.375 at mean speed 4.7",
+  "traffic-det": "flow 0.75 without random braking",
+  "traffic-s2s": "flow about 0.35, against 0.48 with normal starting",
+  "traffic-works": "flow about 0.38",
+  "farol": "mean attendance 56 to 66 in eight runs, spread 0.4 to 4.2",
+  "farol-rand": "mean 60, spread 4.9",
+  "farol-memory": "spread 2.6 to 5.0, more than with three rules",
+};
+const xplRefs = (id) => {
+  const r = (CASE_REFS[id] || []).map(([k, w]) => `<a href="${xplEsc(REF_SRC[k][1])}" target="_blank" rel="noopener noreferrer">${xplEsc(REF_SRC[k][0])} ↗</a> (${xplEsc(w)})`);
+  const c = CASE_CALC[id];
+  if (!r.length && !c) return '';
+  return `<div class="xpl-s">${r.length ? `<b>Sources:</b> ${r.join('; ')}.` : ''}${c ? ` <b>Recomputed:</b> ${xplEsc(c)}.` : ''}</div>`;
+};
 const XPL_CASES = {
   'boids': [
     'Craig Reynolds’s 1987 model, made for computer animation and still the starting point for flocks in films and games.',
@@ -3438,7 +3561,7 @@ const XPL_CASES = {
   'seg-diverse': [
     'Households that like neither being alone nor being among themselves.',
     'Two limits pull in opposite directions. Inside a uniform area people leave, and in a strange one as well.',
-    'Even so, mixing does not appear by itself: the wish has to be common enough. Try different upper limits.',
+    'The town stays about as mixed as at the start, but around a quarter of the households are never content. Try different upper limits.',
   ],
   'epi': [
     'Four states: susceptible, exposed (infected but not yet infectious), infectious, recovered.',
@@ -3463,7 +3586,7 @@ const XPL_CASES = {
   'epi-iso': [
     'Infectious people withdraw as soon as they notice it.',
     'With 15% per tick, the infectious time in contact with others shrinks on average to a few ticks. R₀ falls in proportion.',
-    'Someone who infects others before the first symptoms is not stopped by this. That was the decisive problem with COVID-19.',
+    'Someone who infects others before the first symptoms is not stopped by this. That was a major problem with COVID-19.',
   ],
   'epi-sirs': [
     'Protection that is lost after about 120 ticks.',
@@ -3502,7 +3625,7 @@ const XPL_CASES = {
   ],
   'sugar-ineq': [
     'Agents grow old, die and are replaced by newcomers with random abilities.',
-    'Small advantages add up over a lifetime: those who collect more than they consume get richer at every step. Most remain near zero.',
+    'Small advantages add up over a lifetime: those who collect more than they consume get richer at every step. Half of the agents have less than about two thirds of the average.',
     'A skewed distribution therefore needs neither fraud nor different rules. That does not say that real inequality arises only in this way.',
   ],
   'sugar-inherit': [
@@ -3532,7 +3655,7 @@ const XPL_CASES = {
   ],
   'ants-army': [
     'Three times as many ants.',
-    'The chance that somebody finds a source early increases, and trails become strong before they evaporate. The colony’s performance grows more than in proportion, up to a point.',
+    'The chance that somebody finds a source early increases, and trails become strong before they evaporate. From 60 to 125 ants the gain is more than in proportion, but 300 ants bring the food home only about 20% sooner than 125.',
     'With too many ants the source is emptied faster than new ones are found. In reality ants would also get in each other’s way.',
   ],
   'pd-chaos': [
@@ -3583,7 +3706,7 @@ const XPL_CASES = {
   'net-bc': [
     'Opinions between 0 and 1. People listen only to those who think similarly.',
     'Neighbouring opinions attract each other and form clusters. As soon as the clusters are further apart than ε, there is no way back.',
-    'The number of camps is roughly 1/(2ε), thus two or three here. Nobody wanted division; it follows from the refusal to listen beyond ε.',
+    'If everybody can meet everybody, the number of camps is roughly 1/(2ε), thus two or three. On this network there are often one or two more. Nobody wanted division; it follows from the refusal to listen beyond ε.',
   ],
   'net-bc-wide': [
     'The same people with twice as much tolerance.',
@@ -3628,7 +3751,7 @@ const XPL_CASES = {
   'farol': [
     'Brian Arthur’s puzzle of 1994: the bar is pleasant only if not too many have the same idea.',
     'There is no correct forecast that all could share: if everyone expects few, everyone comes. So different rules coexist, and the best ones keep changing.',
-    'The average of about 60 is not agreed upon. The fluctuations around it show that individuals are often wrong.',
+    'The average of about 60 is not agreed upon. In this program the attendance often settles on a few recurring values, and still many people are wrong every week.',
   ],
   'farol-rand': [
     'Everyone rolls the dice, 60% go.',
@@ -3694,7 +3817,7 @@ function buildCaseSelect() {
   $('modeSeg').innerHTML = ORDER.map((id) => `<button class="seg-b" data-v="${id}" title="${esc(MODELS[id].blurb)}">${MODELS[id].short}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('.seg-b'); if (b) setModel(b.dataset.v); };
 }
-const noteOf = (cs) => cs.note + xplCase(cs.id) + xplFold(cs.m, `Background: ${MODELS[cs.m].name}`, MODELS[cs.m].blurb);
+const noteOf = (cs) => cs.note + xplCase(cs.id) + xplRefs(cs.id) + xplFold(cs.m, `Background: ${MODELS[cs.m].name}`, MODELS[cs.m].blurb);
 function markCustom() {
   const cs = CASE_BY_ID[G.caseId];
   $('optCustom').hidden = false; $('caseSel').value = '';
