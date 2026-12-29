@@ -3399,7 +3399,7 @@ const REF_SRC = {
   "stig": ["Wikipedia: Stigmergy", "https://en.wikipedia.org/wiki/Stigmergy"],
   "aco": ["Wikipedia: Ant colony optimization algorithms", "https://en.wikipedia.org/wiki/Ant_colony_optimization_algorithms"],
   "nbm": ["Nowak, Bonhoeffer and May 1994, Spatial games and the maintenance of cooperation", "https://pmc.ncbi.nlm.nih.gov/articles/PMC43892"],
-  "hg": ["Huberman and Glance 1993, Evolutionary Games and Computer Simulations", "https://arxiv.org/pdf/chao-dyn/9307017"],
+  "hg": ["Huberman and Glance 1993", "https://arxiv.org/pdf/chao-dyn/9307017"],
   "st": ["Szabó and Tőke 1998 (abstract)", "https://arxiv.org/abs/cond-mat/9710096"],
   "egt": ["Wikipedia: Evolutionary game theory", "https://en.wikipedia.org/wiki/Evolutionary_game_theory"],
   "voter": ["Wikipedia: Voter model", "https://en.wikipedia.org/wiki/Voter_model"],
@@ -3411,14 +3411,41 @@ const REF_SRC = {
   "wave": ["Wikipedia: Traffic wave", "https://en.wikipedia.org/wiki/Traffic_wave"],
   "meta": ["Barlovic et al. 1998, metastable states (abstract)", "https://arxiv.org/abs/cond-mat/9804170"],
   "farol": ["Wikipedia: El Farol Bar problem", "https://en.wikipedia.org/wiki/El_Farol_Bar_problem"],
+  "str": ["Strömbom and Futterman, predator evasion", "https://arxiv.org/pdf/2509.11083"],
+  "cav": ["Cavagna et al., starling flocks", "https://www.arxiv.org/pdf/0911.4393"],
+  "att": ["Attanasi et al., midge swarms", "https://arxiv.org/pdf/1307.5631"],
+  "vz": ["Vicsek and Zafeiris, Collective motion", "https://arxiv.org/pdf/1010.5017"],
+  "gau": ["Gauvin et al., phases of the Schelling model", "https://ar5iv.arxiv.org/html/0903.4694"],
+  "schu": ["Schulze, several ethnic groups", "https://arxiv.org/pdf/cond-mat/0409679"],
+  "pao": ["Paolillo and Lorenz, Schelling extended", "https://arxiv.org/pdf/1809.01437"],
+  "pan": ["Pancs and Vriend 2003", "https://qmul.ac.uk/sef/research/workingpapers/2003/items/487.html"],
+  "ich": ["Ichinose et al., reduced mobility", "https://arxiv.org/pdf/1807.01195"],
+  "mob": ["Mobilia, Georgiev and Täuber", "https://www.arxiv.org/abs/q-bio/0512039"],
+  "nl3": ["NetLogo: Sugarscape 3 Wealth Distribution", "https://ccl.northwestern.edu/netlogo/models/Sugarscape3WealthDistribution"],
+  "stev": ["Stevenson, Death, Taxes, and Inequality", "https://www.arxiv.org/pdf/2406.13789"],
+  "bm": ["Bouchaud and Mézard 2000", "https://arxiv.org/abs/cond-mat/0002374"],
+  "beek": ["Beekman, Sumpter and Ratnieks 2001", "https://pmc.ncbi.nlm.nih.gov/articles/PMC55516"],
+  "okr": ["Olejarz, Krapivsky and Redner 2013", "https://arxiv.org/abs/1305.1038"],
+  "weis": ["Weisbuch, bounded confidence on networks", "https://ar5iv.labs.arxiv.org/html/cond-mat/0311279"],
+  "nag": ["Nagel, traffic microsimulation", "https://pdf.arxiv.org/pdf/cond-mat/9310019"],
+  "kno": ["Knospe et al., disorder in traffic models", "https://pdf.arxiv.org/pdf/cond-mat/9712185"],
+  "cmo": ["Challet, Marsili and Ottino", "https://arxiv.org/pdf/cond-mat/0306445"],
 };
 const CASE_REFS = {
   "boids": [["boids", "Reynolds, 1987, three steering rules, use in films"], ["ball", "real birds follow six to seven neighbours, not a fixed distance"]],
+  "boids-pred": [["cav", "one bird’s change of course spreads through the flock"], ["str", "turning spreads as a wave from the animals nearest the predator"]],
+  "boids-swarm": [["att", "midge swarms stay together with an order of only 0.21, against 0.97 for starlings"], ["vz", "in golden shiners speed regulation matters more than alignment"]],
   "vicsek-low": [["vic", "alignment against noise, and dense bands"], ["greg", "the transition is abrupt in large systems"]],
   "vicsek-high": [["vic", "more noise destroys the order"]],
   "seg-30": [["schel", "a mild preference can produce strong segregation"]],
+  "seg-50": [["gau", "at a tolerance of one half large clusters form quickly"]],
+  "seg-80": [["gau", "very demanding agents find no satisfactory place, and the town stays mixed"]],
+  "seg-3g": [["schu", "strong segregation also with more than two groups"]],
+  "seg-minority": [["pao", "the effects are stronger for the minority"]],
+  "seg-diverse": [["pan", "segregation can emerge although everybody prefers a mixed neighbourhood"]],
   "epi": [["comp", "the four states, and a wave that ends with susceptible people left"]],
   "epi-mixed": [["comp", "the equations assume random contacts"]],
+  "epi-distance": [["ich", "less movement of infected agents makes the epidemic smaller and longer"]],
   "epi-vacc": [["herd", "the threshold, imperfect vaccines and clusters of unvaccinated people"]],
   "epi-iso": [["covid", "people are infectious before symptoms begin"]],
   "epi-sirs": [["comp", "loss of immunity brings the disease back"]],
@@ -3426,22 +3453,33 @@ const CASE_REFS = {
   "epi-tree": [["super", "a small share of cases causes most infections"], ["phylo", "transmission is inferred from genetic sequences"]],
   "wolf": [["lv", "predators and prey drive each other in cycles"]],
   "wolf-nograss": [["lv", "steady cycles in the equations, extinction by chance with whole animals"]],
+  "wolf-hungry": [["mob", "predators die out below a threshold when the prey is limited"]],
   "sugar": [["sugar", "Epstein and Axtell, 1996, agents that move, harvest and consume"]],
+  "sugar-ineq": [["nl3", "a skewed distribution from random newcomers, after Epstein and Axtell"]],
+  "sugar-tax": [["bm", "taxes reduce inequality"], ["stev", "a full estate tax reduces it most in a similar model"]],
   "ants": [["stig", "communication through traces in the environment"], ["aco", "shorter paths collect more pheromone"]],
+  "ants-noph": [["beek", "without a trail foraging stays disorganised"]],
   "ants-evap": [["aco", "why evaporation is useful"]],
+  "ants-army": [["beek", "trails to a distant source form only above about 700 ants"]],
   "pd-chaos": [["nbm", "cooperators and defectors persist together in space"]],
+  "pd-kaleido": [["hg", "one defector gives a symmetric pattern, and asynchronous updating destroys it"]],
   "pd-async": [["hg", "with updates one after another defection takes over the grid"], ["nbm", "the opposite view: the main results also hold in continuous time"]],
   "pd-mixed": [["egt", "the replicator equation, and clusters as protection for cooperators"]],
   "pd-fermi": [["st", "cooperators die out as the temptation grows"]],
   "net-voter": [["voter", "copying a neighbour, and consensus as an end state"]],
   "net-zealot": [["zeal", "one zealot pulls a one- or two-dimensional group to its side"]],
+  "net-maj": [["okr", "with several states the system often freezes before it agrees"]],
+  "net-bc": [["weis", "about 1/(2ε) main clusters, and poorly connected people stay outside"]],
   "net-bc-wide": [["fort", "consensus above ε = 1/2 whatever the network"]],
   "net-cascade": [["casc", "adoption above a threshold share of neighbours"]],
   "net-hubs": [["casc", "hubs as triggers in sparse networks"], ["cc", "several contacts are needed to convince"]],
   "traffic": [["ns", "the four rules, and jams from random braking"], ["wave", "jams without a cause that move backwards"]],
+  "traffic-free": [["nag", "flow proportional to density in light traffic"]],
   "traffic-det": [["ns", "the version without chance"], ["wave", "automated cars can damp the waves"]],
   "traffic-s2s": [["meta", "slow starting, metastable states and hysteresis"]],
+  "traffic-works": [["kno", "the slow site fixes the flow, with a queue in front of it"]],
   "farol": [["farol", "Arthur, 1994, the 60% limit, and no single rule that all can share"]],
+  "farol-rand": [["cmo", "adaptive agents can do worse than random ones"]],
   "farol-memory": [["farol", "the link to minority games"]],
 };
 const CASE_CALC = {
@@ -3496,11 +3534,18 @@ const CASE_CALC = {
   "farol-rand": "mean 60, spread 4.9",
   "farol-memory": "spread 2.6 to 5.0, more than with three rules",
 };
+/* Cases without an outside paper: they describe only this program, or (marked ~) a paper was looked for and not found. */
+const CASE_NOPAPER = {
+  "boids-2d": "~the comparison of flocks in two and three dimensions rests on this program only",
+  "sugar-inherit": "~the effect of inheritance on selection rests on this program only",
+  "pd-stack": "this case only shows another view of this program’s own run",
+};
 const xplRefs = (id) => {
   const r = (CASE_REFS[id] || []).map(([k, w]) => `<a href="${xplEsc(REF_SRC[k][1])}" target="_blank" rel="noopener noreferrer">${xplEsc(REF_SRC[k][0])} ↗</a> (${xplEsc(w)})`);
   const c = CASE_CALC[id];
-  if (!r.length && !c) return '';
-  return `<div class="xpl-s">${r.length ? `<b>Sources:</b> ${r.join('; ')}.` : ''}${c ? ` <b>Recomputed:</b> ${xplEsc(c)}.` : ''}</div>`;
+  const n = CASE_NOPAPER[id];
+  if (!r.length && !c && !n) return '';
+  return `<div class="xpl-s">${r.length ? `<b>Sources:</b> ${r.join('; ')}.` : ''}${n ? `<b>${n[0] === '~' ? 'No paper found' : 'No paper possible'}:</b> ${xplEsc(n.replace('~', ''))}.` : ''}${c ? ` <b>Recomputed:</b> ${xplEsc(c)}.` : ''}</div>`;
 };
 const XPL_CASES = {
   'boids': [
@@ -3521,7 +3566,7 @@ const XPL_CASES = {
   'boids-swarm': [
     'What remains when animals stay together but do not adopt each other’s direction?',
     'Cohesion keeps the group in one place, and the individual directions cancel. The group exists, but it is not going anywhere.',
-    'A useful experiment: switch off one rule and see what is lost. It shows that alignment is the cause of the common motion.',
+    'A useful experiment: switch off one rule and see what is lost. In this program alignment causes the common motion. In real fish it can also arise without an explicit alignment rule.',
   ],
   'vicsek-low': [
     'A physicist’s flock: points with constant speed that take on the average direction of their neighbours.',
@@ -3561,7 +3606,7 @@ const XPL_CASES = {
   'seg-diverse': [
     'Households that like neither being alone nor being among themselves.',
     'Two limits pull in opposite directions. Inside a uniform area people leave, and in a strange one as well.',
-    'The town stays about as mixed as at the start, but around a quarter of the households are never content. Try different upper limits.',
+    'The town stays about as mixed as at the start, but around a quarter of the households are never content. That depends on the moving rule: when people always take the best free place, towns can segregate although everybody prefers a mix.',
   ],
   'epi': [
     'Four states: susceptible, exposed (infected but not yet infectious), infectious, recovered.',

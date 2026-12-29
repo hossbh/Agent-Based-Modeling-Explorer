@@ -46,7 +46,7 @@ It is the companion to the [Cellular Automata Explorer](https://github.com/hossb
 
 ## What you can do
 
-- **Case library:** 52 ready-made cases across the ten models. Each case is explained in three short parts (what it is, why it happens, what to keep in mind), and each model gives its mathematics and its assumptions. A Sources line under each case links what was looked up and lists what was recomputed.
+- **Case library:** 52 ready-made cases across the ten models. Each case is explained in three short parts (what it is, why it happens, what to keep in mind), and each model gives its mathematics and its assumptions. A Sources line under each case links what was looked up and lists what was recomputed. Cases without an outside paper are marked as such.
 - **Change the rules:** every parameter and rule component is in the setup sheet; settings marked ↻ start a new run, the others act on the running model.
 - **Read the rules in detail:** Fig. 3 lists what each agent does every tick with the current values, the order of events in a tick, a diagram, key derived quantities, every parameter with its default, and the ODD description.
 - **Inspect an agent:** click it in the 3-D view to see its state, what it senses and what it will do next. Boids show their neighbours, people show who infected them, network nodes show their contacts.
