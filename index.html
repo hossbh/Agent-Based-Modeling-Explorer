@@ -169,6 +169,16 @@ input[type="range"]::-moz-range-thumb { width: 8px; height: 14px; background: va
 .cap { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-3); max-width: 110ch; }
 .intro { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--blue); background: var(--card); max-width: 130ch; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .intro b { color: var(--ink); font-weight: 650; }
+/* explanations under the short note */
+.xpl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px 22px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule-2); }
+.xpl p, .xpl-t p { margin: 2px 0 0; max-width: 68ch; }
+.xpl-h { display: block; }
+.xpl-m { font-family: var(--f-math); font-size: 1.07em; color: var(--ink); overflow-wrap: anywhere; }
+.xpl-m sub, .xpl-m sup { font-size: .74em; line-height: 0; }
+.xpl-t { margin-top: 8px; }
+.grp-b .xpl-t { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.xpl-t summary { cursor: pointer; color: var(--blue); font-weight: 600; width: fit-content; }
+.xpl-t summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; font-weight: 650; letter-spacing: .02em; border: 1px solid currentColor; white-space: nowrap; vertical-align: middle; }
 .chip.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .chip.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
@@ -3336,6 +3346,345 @@ function bindLab() {
 }
 
 /* =====================================================================
+   Explanations: every case answers three questions (what it is, why it
+   happens, what to keep in mind) and every topic gives its mathematics and
+   its assumptions. Text between backticks is mathematics: _ and ^ start a
+   subscript or superscript, with {} around more than one character.
+   ===================================================================== */
+const XPL_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const xplEsc = (s) => String(s).replace(/[&<>"]/g, (c) => XPL_ESC[c]);
+function xplMath(s) {
+  let h = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if ((c === '_' || c === '^') && i + 1 < s.length) {
+      const tag = c === '_' ? 'sub' : 'sup';
+      let body;
+      if (s[i + 1] === '{') {
+        let d = 1, j = i + 2;
+        while (j < s.length && d) { if (s[j] === '{') d++; else if (s[j] === '}') d--; j++; }
+        body = s.slice(i + 2, j - 1); i = j - 1;
+      } else { body = s[i + 1]; i++; }
+      h += `<${tag}>${xplMath(body)}</${tag}>`;
+    } else if (/[A-Za-z]/.test(c)) {
+      let j = i; while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+      const w = s.slice(i, j); h += w.length === 1 ? `<i>${w}</i>` : w; i = j - 1;
+    } else h += xplEsc(c);
+  }
+  return h;
+}
+const xplText = (s) => s.split('`').map((t, i) => (i % 2 ? `<span class="xpl-m">${xplMath(t)}</span>` : xplEsc(t))).join('');
+const xplCols = (heads, texts) => `<div class="xpl">${heads.map((t, i) => `<div><b class="xpl-h">${t}</b><p>${xplText(texts[i])}</p></div>`).join('')}</div>`;
+const xplTopicCols = (id, head = 'The math') => (XPL_TOPICS[id] ? xplCols([head, 'Assumptions and limits'], XPL_TOPICS[id]) : '');
+// The background of a topic, folded away: name and blurb come from the page, the rest from XPL_TOPICS.
+const xplFold = (id, title, blurb, head) => (XPL_TOPICS[id] ? `<details class="xpl-t"><summary>${xplEsc(title)}</summary>${blurb ? `<p>${blurb}</p>` : ''}${xplTopicCols(id, head)}</details>` : '');
+const xplCase = (id) => (XPL_CASES[id] ? xplCols(['What it is', 'Why it happens', 'Keep in mind'], XPL_CASES[id]) : '');
+const XPL_CASES = {
+  'boids': [
+    'Craig Reynolds’s 1987 model, made for computer animation and still the starting point for flocks in films and games.',
+    'Alignment spreads a direction from neighbour to neighbour, cohesion holds the group together and separation prevents collisions. Nobody gives a direction.',
+    'That it looks real does not prove that birds do the same. Different rules give similar flocks, so only measured trajectories can decide.',
+  ],
+  'boids-2d': [
+    'A flat world, like fish in shallow water, with 300 animals.',
+    'In the plane, animals cannot avoid each other upwards or downwards. Groups therefore collide more often and merge into large ones.',
+    'The world wraps around at the edges, so groups meet more often than in the open sea. That favours a common direction.',
+  ],
+  'boids-pred': [
+    'The same flock with a hunter that pursues the nearest animal.',
+    'Fleeing animals turn away, their neighbours align with them, so the disturbance reaches animals that never saw the hunter. The flock opens and closes behind it.',
+    'The predator is never satisfied and does not catch anything here. Whether flocks protect their members cannot be answered with this model.',
+  ],
+  'boids-swarm': [
+    'What remains when animals stay together but do not adopt each other’s direction?',
+    'Cohesion keeps the group in one place, and the individual directions cancel. The group exists, but it is not going anywhere.',
+    'A useful experiment: switch off one rule and see what is lost. It shows that alignment is the cause of the common motion.',
+  ],
+  'vicsek-low': [
+    'A physicist’s flock: points with constant speed that take on the average direction of their neighbours.',
+    'With little noise, aligned groups grow and merge until one direction prevails. This symmetry breaking resembles a magnet below its critical temperature.',
+    'Which direction wins is chance. In very large systems the transition is abrupt, with dense bands; in small ones it looks smooth.',
+  ],
+  'vicsek-high': [
+    'The same particles with much larger random turns.',
+    'Neighbours still average their directions, but the noise destroys the agreement faster than it can spread. Local groups dissolve at once.',
+    '0.05 is not zero: with 400 particles, random directions give `1/√400`. Compare with this value, not with 0.',
+  ],
+  'seg-30': [
+    'Two groups in a town. Everyone is content even as a minority of 30% among their neighbours.',
+    'One household that moves changes the share for the old and the new neighbours. Some become unhappy and move too, until like lives next to like.',
+    'Do not infer attitudes from the pattern. A strongly segregated town can arise from people who would all accept a mixed one.',
+  ],
+  'seg-50': [
+    'Nobody wants to be in the minority among their neighbours.',
+    'At the start about half are unhappy, so there are many moves. The boundaries straighten, because on a straight edge both sides just reach one half.',
+    'The more demanding the wish, the larger the areas. The relation between wish and result is not proportional.',
+  ],
+  'seg-80': [
+    'Everyone wants to live almost only among their own kind.',
+    'At any boundary households fall below 80%, and boundaries cannot be avoided. Those who move are unhappy again elsewhere.',
+    'More intolerance therefore does not lead to more segregation here but to permanent unrest. Beyond a certain point the relation reverses.',
+  ],
+  'seg-3g': [
+    'Three groups instead of two, with a threshold of 40%.',
+    'In a random mix only about a third of the neighbours are alike. So most are below 40% and move.',
+    'With several groups a third one also separates the other two. How the threshold is defined (own group or no majority of others) becomes important.',
+  ],
+  'seg-minority': [
+    'One group makes up a fifth of the town.',
+    'By chance alone members of the minority have about 20% like neighbours, less than the 30% they want. The majority has about 80%.',
+    'The burden of moving thus falls on the minority, although both have the same wish. Equal preferences do not mean equal effects.',
+  ],
+  'seg-diverse': [
+    'Households that like neither being alone nor being among themselves.',
+    'Two limits pull in opposite directions. Inside a uniform area people leave, and in a strange one as well.',
+    'Even so, mixing does not appear by itself: the wish has to be common enough. Try different upper limits.',
+  ],
+  'epi': [
+    'Four states: susceptible, exposed (infected but not yet infectious), infectious, recovered.',
+    'At first each case finds plenty of susceptible people. As these become rarer, new infections fall, and the wave ends before everyone has been ill.',
+    'Here people meet mostly their surroundings, so the epidemic spreads as a front. The same R₀ can thus give a slower course than in the equations.',
+  ],
+  'epi-mixed': [
+    'A test: does the agent model give the same as the textbook equations if their assumptions are met?',
+    'When contacts are random, only the numbers in each state matter and not the place. The equations describe exactly this average.',
+    'Differences remain because of chance, mainly while there are few cases. If the curves differed systematically, the program would have an error.',
+  ],
+  'epi-distance': [
+    'Three quarters of the people stay where they are.',
+    'Those who stay infect only their neighbours, who are soon immune. Only the movers carry the disease into new areas.',
+    'Both groups are fixed here. If people changed their behaviour with the number of cases, a second wave could follow.',
+  ],
+  'epi-vacc': [
+    '70% are immune before the outbreak begins.',
+    'Most contacts of a case hit someone who cannot be infected. If each case infects fewer than one other, the chain breaks off, also for the unvaccinated.',
+    'The threshold holds for perfect vaccine and even distribution. If the unvaccinated live close together, outbreaks occur in spite of 70%.',
+  ],
+  'epi-iso': [
+    'Infectious people withdraw as soon as they notice it.',
+    'With 15% per tick, the infectious time in contact with others shrinks on average to a few ticks. R₀ falls in proportion.',
+    'Someone who infects others before the first symptoms is not stopped by this. That was the decisive problem with COVID-19.',
+  ],
+  'epi-sirs': [
+    'Protection that is lost after about 120 ticks.',
+    'After the first wave there are few susceptible people. Their number grows again until there are enough for the next wave. The waves get flatter and approach a steady level.',
+    'In small populations the disease can die out between two waves. Seasons, missing here, keep real waves going.',
+  ],
+  'epi-one': [
+    'A single infected person, the same disease.',
+    'If this person recovers early or meets nobody, it is over. In the simplest model the chance is about 1/R₀, thus a third.',
+    'The equations do not know this case; there every R₀ above 1 leads to an epidemic. With small numbers chance decides.',
+  ],
+  'epi-tree': [
+    'Who infected whom, with time as the height.',
+    'Each infection has exactly one origin, so a tree arises. Its branches show a front that moves outward, and a few people with many offshoots.',
+    'In real outbreaks this tree is not known. It is reconstructed from contact tracing or from mutations of the virus, with great uncertainty.',
+  ],
+  'wolf': [
+    'Three levels: grass, sheep, wolves. Everyone needs energy and has offspring.',
+    'Many sheep feed many wolves, which reduce the sheep, whereupon the wolves starve. The delay between cause and effect creates the cycle.',
+    'Grass limits the sheep and thus dampens the swings. Even so, a species may die out by chance in a small world.',
+  ],
+  'wolf-nograss': [
+    'Sheep that never go hungry.',
+    'Without a limit the sheep grow until the wolves catch up, and these then grow too far as well. Each swing is larger than the last.',
+    'The Lotka–Volterra equations would show steady cycles here. The difference comes from whole animals, delays and chance.',
+  ],
+  'wolf-hungry': [
+    'Each sheep yields fewer calories to a wolf.',
+    'A wolf must now eat more often than it finds prey. Below a certain value the births no longer make up for the deaths.',
+    'If the wolves die out, the sheep live up to the limit of the grass. Less successful predators change the entire system.',
+  ],
+  'sugar': [
+    'Epstein and Axtell’s world of 1996: two hills of sugar and agents who have to live on them.',
+    'Those who see far find better places, and those who need little survive bad ones. The others starve, so the average abilities increase.',
+    'No individual improves. The average changes only because of who is left, an effect that is easily mistaken for learning.',
+  ],
+  'sugar-ineq': [
+    'Agents grow old, die and are replaced by newcomers with random abilities.',
+    'Small advantages add up over a lifetime: those who collect more than they consume get richer at every step. Most remain near zero.',
+    'A skewed distribution therefore needs neither fraud nor different rules. That does not say that real inequality arises only in this way.',
+  ],
+  'sugar-inherit': [
+    'Newcomers receive the wealth of the dead.',
+    'Luck and ability of one generation continue to have an effect in the next. Heirs survive even in bad places and with weak abilities.',
+    'Selection is weakened by this: survival no longer depends only on one’s own abilities. Compare vision and metabolism with the case without inheritance.',
+  ],
+  'sugar-tax': [
+    '3% of the wealth is collected at every step and divided equally.',
+    'The rich pay more than they get back, the poor the reverse. The spread is held at a level at which harvest and tax balance.',
+    'In the model the tax does not change behaviour, as nobody can work less. This is precisely the disputed point in reality.',
+  ],
+  'ants': [
+    'A nest, three sources of food and ants that communicate only through scent.',
+    'A short way is travelled more often per unit of time, so more scent accumulates on it. The next ants follow it with a higher probability.',
+    'No ant compares distances. The colony solves the problem because evaporation deletes the longer trails.',
+  ],
+  'ants-noph': [
+    'The same colony without communication.',
+    'Every trip begins again at zero, and a discovery is useful only to the finder. The time needed grows with distance and decreases with the size of the source.',
+    'The comparison measures the value of the information. For food that is spread evenly, the difference would be small.',
+  ],
+  'ants-evap': [
+    'Scent that vanishes quickly.',
+    'A trail remains only if new ants arrive before it has faded. That works on short ways and not on long ones.',
+    'Forgetting is not a flaw: without evaporation the ants would keep going to empty sources. The best value lies in between.',
+  ],
+  'ants-army': [
+    'Three times as many ants.',
+    'The chance that somebody finds a source early increases, and trails become strong before they evaporate. The colony’s performance grows more than in proportion, up to a point.',
+    'With too many ants the source is emptied faster than new ones are found. In reality ants would also get in each other’s way.',
+  ],
+  'pd-chaos': [
+    'Neighbours play the prisoner’s dilemma and copy whoever earned the most.',
+    'Cooperators within a cluster earn a lot from each other. Defectors live well at the edge but ruin their surroundings and then earn nothing.',
+    'Near b = 1.85 neither side wins. The share of cooperators in the original settles at about 0.32 for nearly any start, although the pattern never rests.',
+  ],
+  'pd-kaleido': [
+    'One defector in a perfectly symmetric world.',
+    'The rule treats all directions alike and contains no chance. Each symmetry of the start is therefore preserved for ever.',
+    'The slightest disturbance, for example a random update order, destroys the picture. It is beautiful but not typical.',
+  ],
+  'pd-stack': [
+    'The kaleidoscope with time as the third dimension.',
+    'Each layer is one generation. A growing area becomes a cone, and an area that is won back leaves a cavity.',
+    'The slope of the cone is the speed of the invasion: at most one cell per step, as only neighbours are copied.',
+  ],
+  'pd-async': [
+    'Players act one after another instead of all at once.',
+    'With simultaneous updates everybody reacts to the same past. One after another, each already sees the changes before it, and rigid patterns do not arise.',
+    'Without a common clock in nature, the second variant is often more plausible. Results that depend on the clock deserve suspicion.',
+  ],
+  'pd-mixed': [
+    'Everyone is reshuffled before every round.',
+    'Cooperators no longer stay with cooperators. Everyone meets the same average, and there the defector always earns more.',
+    'What made cooperation possible was therefore the neighbourhood and not the character of the players. That is called network reciprocity.',
+  ],
+  'pd-fermi': [
+    'Players who also make mistakes when copying.',
+    'Probability of taking over the strategy: `1/(1 + e^{(P_i − P_j)/K})`, with own payoff `P_i`, that of the other `P_j` and noise K.',
+    'Cooperation is much more fragile here than with the rule “copy the best”. How strongly structure helps depends on details of the rule.',
+  ],
+  'net-voter': [
+    'The simplest model of opinions: copy anyone.',
+    'Nobody has reasons, yet consensus always arises in a finite network, because only there does nothing change any more.',
+    'The share of an opinion is on average constant, so its chance of winning equals its initial share (weighted by contacts). It says nothing about its quality.',
+  ],
+  'net-zealot': [
+    'A few who never change their mind.',
+    'Everybody else can go back and forth, but only one direction has a fixed support. So the average drifts slowly to A.',
+    'If there were zealots for both opinions, no consensus would ever occur. The time needed grows quickly as their number shrinks.',
+  ],
+  'net-maj': [
+    'Three opinions on a grid. Everyone follows the majority around them.',
+    'A straight boundary is stable, since on both sides the own opinion is in the majority. Only corners and islands disappear.',
+    'The result is a frozen patchwork and not a consensus. Unlike in the voter model, small minorities are quickly swallowed.',
+  ],
+  'net-bc': [
+    'Opinions between 0 and 1. People listen only to those who think similarly.',
+    'Neighbouring opinions attract each other and form clusters. As soon as the clusters are further apart than ε, there is no way back.',
+    'The number of camps is roughly 1/(2ε), thus two or three here. Nobody wanted division; it follows from the refusal to listen beyond ε.',
+  ],
+  'net-bc-wide': [
+    'The same people with twice as much tolerance.',
+    'Those in the middle now reach almost everyone and pull both sides together. In the end one opinion remains near the average.',
+    'The transition at about ε ≈ 0.5 on networks is well known from this model. In reality, extreme opinions also attract people and do not just give way.',
+  ],
+  'net-cascade': [
+    'A novelty that you adopt only when enough others have it.',
+    'With a threshold of 18%, someone with up to five contacts can be convinced by a single one. If such people are connected, they carry the wave through the whole network.',
+    'With two starting points, chance decides whether the wave hits this group. Success says little about the quality of the novelty.',
+  ],
+  'net-hubs': [
+    'A network with a few very well-connected people, who are convinced first.',
+    'Hubs reach many. On the other hand, one contact among a hundred hardly affects a hub, so they are hard to win over later.',
+    'For diseases hubs are ideal starting points; for thresholds that depends on φ. Marketing often confuses the two.',
+  ],
+  'traffic': [
+    'Cars on a ring road, with a random delay now and then.',
+    'One car brakes, the next has to brake harder. At the end of the queue new cars arrive while others leave at the front, so the jam moves backwards.',
+    'The jam has no cause at the place where you stand in it. Above a critical density any small disturbance is enough.',
+  ],
+  'traffic-free': [
+    'Few cars on the same road.',
+    'Behind a car that slows down there is enough space. The disturbance is absorbed before the next one reacts.',
+    'Here the flow grows in proportion to the density. More cars mean more traffic, until the critical density is reached.',
+  ],
+  'traffic-det': [
+    'Drivers who never dawdle.',
+    'Without chance, every gap is used fully. For `ρ < 1/(v_{max} + 1)` there is enough space for all at full speed.',
+    'Capacity is higher than with human drivers. This suggests what automatic distance control could achieve, provided nearly everybody has it.',
+  ],
+  'traffic-s2s': [
+    'Anyone who has stopped takes a moment longer to start.',
+    'Fewer cars leave the jam per unit of time than arrive at the end. So the jam feeds itself, even where free traffic would be possible.',
+    'Two states exist at the same density, and which one occurs depends on the past. That is called hysteresis and is also observed on motorways.',
+  ],
+  'traffic-works': [
+    'A stretch with a lower speed limit.',
+    'The slow stretch lets only a certain number of cars through per unit of time. On a ring, this then holds everywhere.',
+    'In front of it a dense queue forms, behind it there is free traffic. More lanes elsewhere would not help.',
+  ],
+  'farol': [
+    'Brian Arthur’s puzzle of 1994: the bar is pleasant only if not too many have the same idea.',
+    'There is no correct forecast that all could share: if everyone expects few, everyone comes. So different rules coexist, and the best ones keep changing.',
+    'The average of about 60 is not agreed upon. The fluctuations around it show that individuals are often wrong.',
+  ],
+  'farol-rand': [
+    'Everyone rolls the dice, 60% go.',
+    'The mean is 60 and the spread `√(100 · 0.6 · 0.4) ≈ 4.9`. That is what chance provides without any thinking.',
+    'If the forecasting agents fluctuate more, their cleverness harms the group, because they react alike. If less, they coordinate without knowing it.',
+  ],
+  'farol-memory': [
+    'Agents with more memory and more rules.',
+    'More rules allow finer adaptation, but they also resemble each other, as all look at the same past. Then many react in the same way.',
+    'More intelligence for the individual need not benefit the group. The minority game examines precisely this relation.',
+  ],
+};
+const XPL_TOPICS = {
+  'flock': [
+    'Steering: `v ← v + w_s·s + w_a·a + w_c·c`, with separation s, alignment a, cohesion c and weights w. Polarization `φ = |Σ v_i/|v_i||/N`: 1 when all move alike, about `1/√N` for random directions. Vicsek: `θ_i ← mean direction of the neighbours + noise`.',
+    'Neighbours are found by distance. Real starlings seem to track about seven neighbours whatever the distance (Ballerini, 2008), which keeps flocks together when they stretch.',
+  ],
+  'seg': [
+    'Share alike `s_i` = like neighbours/occupied neighbours. An agent is unhappy if `s_i < T`. The index shown is the mean of `s_i`; for a random mix it is about the size of one’s own group.',
+    'No prices, incomes, discrimination or history. The model shows that mild preferences can be enough, not that they are the cause in real cities.',
+  ],
+  'epi': [
+    '`R₀` = the mean number of people one case infects when everybody is susceptible. In a mixed population the final share z infected satisfies `z = 1 − e^{−R₀z}`, and immunity of `1 − 1/R₀` stops the spread.',
+    'People here move at random and are all alike. Households, schools and superspreaders change both the peak and the threshold.',
+  ],
+  'wolf': [
+    'Classical equations (Lotka–Volterra): `x′ = ax − bxy`, `y′ = cxy − dy`, with prey x and predators y. They give neutral cycles whose size depends on the start. Limited food for the prey damps them.',
+    'Individuals are whole numbers here, so a species can really die out. In the equations it would recover from 0.0001 wolves.',
+  ],
+  'sugar': [
+    'Wealth per step: `w ← w + harvest − metabolism`. Gini `G = Σ_{i,j} |w_i − w_j|/(2n² w̄)`: 0 when all have the same, near 1 when one has everything; w̄ is the mean.',
+    'There is no work, no trade and no market in this version. Inequality comes from ability, place and luck alone.',
+  ],
+  'ants': [
+    'Pheromone: `τ ← (1 − ρ)·(τ + diffusion) + deposit`, with evaporation ρ. An ant turns towards the strongest scent ahead. More scent brings more ants, which lay more scent: positive feedback limited by evaporation.',
+    'Ants here know the way home. Real species use landmarks, step counting and several substances.',
+  ],
+  'pd': [
+    'Payoffs: both cooperate 1, a defector against a cooperator gets `b > 1`, otherwise 0. Mixed population: `x′ = x(1 − x)(π_C − π_D)`, with the share x of cooperators. As `π_D > π_C` always, x falls to 0.',
+    'Nobody plans or remembers; everyone copies the most successful. Humans also have reputation, punishment and agreements.',
+  ],
+  'net': [
+    'Voter: copy a random neighbour. Threshold: adopt if the share of adopters is at least φ. Bounded confidence: if `|x_i − x_j| < ε`, both move closer, `x_i ← x_i + μ(x_j − x_i)`.',
+    'The network is fixed. In reality people also choose their contacts by opinion, and both effects are hard to separate in data.',
+  ],
+  'traffic': [
+    'In this order for all cars: `v ← min(v + 1, v_{max})`; `v ← min(v, gap)`; with probability p `v ← max(v − 1, 0)`; `x ← x + v`. Flow `J = ρ·v̄`: density times mean speed.',
+    'A single lane without overtaking, and one cell is about 7.5 m. The model reproduces jams, not the behaviour of single drivers.',
+  ],
+  'farol': [
+    'Go if the forecast is ≤ 60. Each agent has k rules that turn past attendance into a forecast and uses the one with the smallest recent error. If everyone believed the same forecast, it would prove itself wrong.',
+    'The bar is good or bad, with nothing in between, and nobody talks to anyone. The rules are given and only the choice among them is learned.',
+  ],
+};
+
+/* =====================================================================
    Cases, models, sharing
    ===================================================================== */
 function buildCaseSelect() {
@@ -3345,10 +3694,11 @@ function buildCaseSelect() {
   $('modeSeg').innerHTML = ORDER.map((id) => `<button class="seg-b" data-v="${id}" title="${esc(MODELS[id].blurb)}">${MODELS[id].short}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('.seg-b'); if (b) setModel(b.dataset.v); };
 }
+const noteOf = (cs) => cs.note + xplCase(cs.id) + xplFold(cs.m, `Background: ${MODELS[cs.m].name}`, MODELS[cs.m].blurb);
 function markCustom() {
   const cs = CASE_BY_ID[G.caseId];
   $('optCustom').hidden = false; $('caseSel').value = '';
-  $('caseNote').innerHTML = `<b>Your own settings.</b> ${cs ? `Started from “${esc(cs.name)}”; Reset restores it.` : 'Pick a case to start fresh.'}`;
+  $('caseNote').innerHTML = `<b>Your own settings.</b> ${cs ? `Started from “${esc(cs.name)}”; Reset restores it.` : 'Pick a case to start fresh.'}` + xplTopicCols(G.model);
 }
 function afterModelChange() {
   renderSetup(); resetSim(); setView('iso'); labDefaults(); renderLab(); renderTitles(); renderLegend(); f3Dirty = true; uiDirty = true; c2Due = 0;
@@ -3362,7 +3712,7 @@ function applyCase(id) {
   if (cs.speed) setSpeed(cs.speed);
   if (cs.mf) G.mf = true;
   afterModelChange();
-  $('optCustom').hidden = true; $('caseSel').value = id; $('caseNote').innerHTML = cs.note;
+  $('optCustom').hidden = true; $('caseSel').value = id; $('caseNote').innerHTML = noteOf(cs);
   setPlaying(true);
 }
 function setModel(id) {
@@ -3373,7 +3723,7 @@ function setModel(id) {
   afterModelChange();
   const cs = CASE_BY_ID[G.caseId];
   $('optCustom').hidden = false; $('caseSel').value = '';
-  $('caseNote').innerHTML = `<b>Back to the ${MODELS[id].short.toLowerCase()} settings you had.</b> ${cs ? `Reset restores “${esc(cs.name)}”.` : ''}`;
+  $('caseNote').innerHTML = `<b>Back to the ${MODELS[id].short.toLowerCase()} settings you had.</b> ${cs ? `Reset restores “${esc(cs.name)}”.` : ''}` + xplTopicCols(id);
   setPlaying(true);
 }
 function encodeState() {
@@ -3526,9 +3876,9 @@ if (fromHash) {
   afterModelChange();
   const cs = CASE_BY_ID[G.caseId];
   const pristine = cs && JSON.stringify(Object.assign(defaults(cs.m), clone(cs.p))) === JSON.stringify(cfg()) && G.seed === (cs.seed !== undefined ? cs.seed : 1);
-  if (pristine) { $('caseSel').value = G.caseId; $('optCustom').hidden = true; $('caseNote').innerHTML = cs.note; }
+  if (pristine) { $('caseSel').value = G.caseId; $('optCustom').hidden = true; $('caseNote').innerHTML = noteOf(cs); }
   else if (cs) markCustom();
-  else { $('optCustom').hidden = false; $('caseSel').value = ''; $('caseNote').innerHTML = '<b>Opened from a shared link.</b> Pick a case to start fresh.'; }
+  else { $('optCustom').hidden = false; $('caseSel').value = ''; $('caseNote').innerHTML = '<b>Opened from a shared link.</b> Pick a case to start fresh.' + xplTopicCols(G.model); }
   setSpeed(G.speed); $('tBox').checked = G.box; $('tFloor').checked = G.floor; $('tSpin').checked = G.spin;
   setPlaying(true);
 } else applyCase('boids');
